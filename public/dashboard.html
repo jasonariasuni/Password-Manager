@@ -1,0 +1,56 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard - Password Manager</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Password Vault</div>
+    <button id="logout-button" class="button button-secondary">Logout</button>
+  </header>
+  <main class="container dashboard-page">
+    <section class="vault-card">
+      <h2>Add New Password</h2>
+      <form id="password-form" class="vault-form">
+        <label for="siteName">Website Name</label>
+        <input type="text" id="siteName" name="siteName" required />
+        <label for="siteUrl">Website URL</label>
+        <input type="url" id="siteUrl" name="siteUrl" placeholder="https://example.com" />
+        <label for="login">Username or Email</label>
+        <input type="text" id="login" name="login" />
+        <label for="password">Password</label>
+        <div class="password-row">
+          <input type="text" id="password" name="password" required />
+          <button type="button" id="generate-password" class="button button-secondary">Generate</button>
+        </div>
+        <label for="notes">Notes</label>
+        <textarea id="notes" name="notes" rows="3"></textarea>
+        <button type="submit" class="button">Save Password</button>
+        <p id="message" class="message"></p>
+      </form>
+    </section>
+
+    <section class="vault-list">
+      <h2>Saved Passwords</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Site</th>
+              <th>Login</th>
+              <th>Password</th>
+              <th>Notes</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="passwords-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
