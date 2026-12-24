@@ -1,5 +1,7 @@
 # Password Manager
 
+> **Please don't use this to store real passwords.** I built it as a concept and practice project, to see if I could do it. It has not been security audited. If you choose to use it anyway, you do so at your own risk, and I am not liable for any lost, leaked, or stolen data.
+
 A simple full-stack password manager built with Node.js, Express, SQLite, and plain HTML, CSS, and JavaScript. You create an account, log in, and keep your passwords in an encrypted vault.
 
 ## Features
@@ -57,4 +59,4 @@ test/            API tests
 
 ## Limits
 
-This is a learning project. The server holds the encryption key, so whoever controls the server could decrypt the vault. Commercial password managers encrypt on the user's device instead.
+One reason not to trust it with real passwords: the server holds the encryption key, so whoever controls the server could decrypt the vault. Commercial password managers encrypt on the user's device instead.
