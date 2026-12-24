@@ -1,72 +1,46 @@
-﻿const express = require("express");
+const express = require("express");
 const authMiddleware = require("../middleware/authMiddleware");
-const passwordModel = require("../models/passwordModel");
+const { addPassword, getPasswordsByUser, deletePassword } = require("../models/passwordModel");
 const { encryptPassword, decryptPassword } = require("../utils/encryption");
 const { generatePassword } = require("../utils/passwordGenerator");
 
 const router = express.Router();
 
-router.get("/", authMiddleware, async (req, res) => {
-  try {
-    const rows = await passwordModel.getPasswordsByUser(req.user.id);
-    const passwords = rows.map((entry) => ({
-      id: entry.id,
-      siteName: entry.siteName,
-      siteUrl: entry.siteUrl,
-      login: entry.login,
-      password: decryptPassword(entry.passwordEncrypted),
-      notes: entry.notes,
-      createdAt: entry.createdAt,
-      updatedAt: entry.updatedAt,
-    }));
-    res.json({ passwords });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Unable to load passwords" });
-  }
+// everything below needs a logged in user
+router.use(authMiddleware);
+
+router.get("/", async (req, res) => {
+  const rows = await getPasswordsByUser(req.user.id);
+
+  // swap the encrypted value for the readable one before sending it to its owner
+  const passwords = rows.map(({ passwordEncrypted, ...entry }) => ({
+    ...entry,
+    password: decryptPassword(passwordEncrypted),
+  }));
+  res.json({ passwords });
 });
 
-router.post("/", authMiddleware, async (req, res) => {
-  const { siteName, siteUrl, login, password, notes } = req.body;
+router.post("/", async (req, res) => {
+  const { siteName, siteUrl = "", login = "", password, notes = "" } = req.body || {};
 
   if (!siteName || !password) {
     return res.status(400).json({ message: "Site name and password are required" });
   }
 
-  try {
-    const encryptedPassword = encryptPassword(password);
-    const newEntry = await passwordModel.addPassword(
-      req.user.id,
-      siteName,
-      siteUrl || "",
-      login || "",
-      encryptedPassword,
-      notes || ""
-    );
-    res.status(201).json({ message: "Password saved", entry: { ...newEntry, password } });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Unable to save password" });
-  }
+  const passwordEncrypted = encryptPassword(password);
+  const { id } = await addPassword(req.user.id, { siteName, siteUrl, login, passwordEncrypted, notes });
+  res.status(201).json({ message: "Password saved", id });
 });
 
-router.delete("/:id", authMiddleware, async (req, res) => {
-  try {
-    const deleted = await passwordModel.deletePassword(req.user.id, req.params.id);
-    if (!deleted) {
-      return res.status(404).json({ message: "Password entry not found" });
-    }
-    res.json({ message: "Password deleted" });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Unable to delete password" });
+router.delete("/:id", async (req, res) => {
+  if (!(await deletePassword(req.user.id, req.params.id))) {
+    return res.status(404).json({ message: "Password entry not found" });
   }
+  res.json({ message: "Password deleted" });
 });
 
-router.get("/generate", authMiddleware, (req, res) => {
-  const length = parseInt(req.query.length, 10) || 16;
-  const password = generatePassword(length);
-  res.json({ password });
+router.get("/generate", (req, res) => {
+  res.json({ password: generatePassword(req.query.length) });
 });
 
 module.exports = router;

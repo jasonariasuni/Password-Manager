@@ -1,56 +1,62 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard - Password Manager</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your vault - Password Vault</title>
+  <link rel="icon" href="dial.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600&family=Rokkitt:wght@700&display=swap">
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <header class="topbar">
-    <div class="brand">Password Vault</div>
-    <button id="logout-button" class="button button-secondary">Logout</button>
+<body class="dash">
+  <header>
+    <a class="brand" href="index.html">Password Vault</a>
+    <button id="logout-button" class="plain" type="button">Log out</button>
   </header>
-  <main class="container dashboard-page">
-    <section class="vault-card">
-      <h2>Add New Password</h2>
-      <form id="password-form" class="vault-form">
-        <label for="siteName">Website Name</label>
-        <input type="text" id="siteName" name="siteName" required />
-        <label for="siteUrl">Website URL</label>
-        <input type="url" id="siteUrl" name="siteUrl" placeholder="https://example.com" />
-        <label for="login">Username or Email</label>
-        <input type="text" id="login" name="login" />
+
+  <main>
+    <section class="add">
+      <h2>Add a password</h2>
+      <form id="password-form">
+        <label for="siteName">Website name</label>
+        <input type="text" id="siteName" name="siteName" required>
+        <label for="siteUrl">Website link (optional)</label>
+        <input type="url" id="siteUrl" name="siteUrl" placeholder="https://example.com">
+        <label for="login">Username or email (optional)</label>
+        <input type="text" id="login" name="login" autocomplete="off">
         <label for="password">Password</label>
-        <div class="password-row">
-          <input type="text" id="password" name="password" required />
-          <button type="button" id="generate-password" class="button button-secondary">Generate</button>
+        <input type="text" id="password" name="password" class="code" autocomplete="off" spellcheck="false" required>
+        <div class="generate">
+          <label for="length">Length <output id="length-value">16</output></label>
+          <input type="range" id="length" min="8" max="40" value="16">
+          <button type="button" id="generate-password" class="button dark">Generate</button>
         </div>
-        <label for="notes">Notes</label>
-        <textarea id="notes" name="notes" rows="3"></textarea>
-        <button type="submit" class="button">Save Password</button>
-        <p id="message" class="message"></p>
+        <label for="notes">Notes (optional)</label>
+        <textarea id="notes" name="notes" rows="2"></textarea>
+        <button class="button">Save password</button>
       </form>
     </section>
 
-    <section class="vault-list">
-      <h2>Saved Passwords</h2>
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Site</th>
-              <th>Login</th>
-              <th>Password</th>
-              <th>Notes</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="passwords-body"></tbody>
-        </table>
+    <section class="saved">
+      <div class="saved-top">
+        <h1>Your vault</h1>
+        <input type="search" id="search" placeholder="Search" aria-label="Search saved passwords">
       </div>
+      <p id="message" class="message" role="status"></p>
+      <ul id="entries"></ul>
     </section>
   </main>
+
+  <dialog id="confirm" aria-labelledby="confirm-text">
+    <form method="dialog">
+      <p id="confirm-text"></p>
+      <button class="button dark" value="cancel">Keep it</button>
+      <button class="button" value="delete">Delete</button>
+    </form>
+  </dialog>
+
   <script src="app.js"></script>
 </body>
 </html>

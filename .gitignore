@@ -1,7 +1,5 @@
-﻿node_modules/
+node_modules/
 .env
 database/*.db
 npm-debug.log
-package-lock.json
-yarn.lock
 .DS_Store

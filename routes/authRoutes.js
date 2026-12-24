@@ -1,66 +1,47 @@
-﻿const express = require("express");
+const express = require("express");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const userModel = require("../models/userModel");
+const { createUser, findUserByEmail } = require("../models/userModel");
 
 const router = express.Router();
 
+// register and login both answer with a signed token and the basic user info
+function sendSession(res, { id, name, email }) {
+  const token = jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "24h" });
+  res.json({ token, user: { id, name, email } });
+}
+
 router.post("/register", async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password } = req.body || {};
 
   if (!name || !email || !password) {
     return res.status(400).json({ message: "Name, email, and password are required" });
   }
-
   if (password.length < 8) {
     return res.status(400).json({ message: "Password must be at least 8 characters" });
   }
-
-  try {
-    const existingUser = await userModel.findUserByEmail(email);
-    if (existingUser) {
-      return res.status(409).json({ message: "Email is already registered" });
-    }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-    const user = await userModel.createUser(name, email, passwordHash);
-    const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET || "", { expiresIn: "24h" });
-
-    res.json({ token, user: { id: user.id, name: user.name, email: user.email } });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Unable to register user" });
+  if (await findUserByEmail(email)) {
+    return res.status(409).json({ message: "Email is already registered" });
   }
+
+  // only the hash is stored. 10 rounds makes guessing slow but login still feels instant
+  const passwordHash = await bcrypt.hash(password, 10);
+  sendSession(res, await createUser(name, email, passwordHash));
 });
 
 router.post("/login", async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password } = req.body || {};
 
   if (!email || !password) {
     return res.status(400).json({ message: "Email and password are required" });
   }
 
-  try {
-    const user = await userModel.findUserByEmail(email);
-    if (!user) {
-      return res.status(401).json({ message: "Invalid credentials" });
-    }
-
-    const passwordMatch = await bcrypt.compare(password, user.passwordHash);
-    if (!passwordMatch) {
-      return res.status(401).json({ message: "Invalid credentials" });
-    }
-
-    const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET || "", { expiresIn: "24h" });
-    res.json({ token, user: { id: user.id, name: user.name, email: user.email } });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Unable to log in" });
+  // same message for a wrong email and a wrong password, so it doesn't reveal who has an account
+  const user = await findUserByEmail(email);
+  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    return res.status(401).json({ message: "Invalid credentials" });
   }
-});
-
-router.post("/logout", (req, res) => {
-  res.json({ message: "Logged out" });
+  sendSession(res, user);
 });
 
 module.exports = router;

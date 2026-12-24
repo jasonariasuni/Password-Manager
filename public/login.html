@@ -1,23 +1,29 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Login - Password Manager</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in - Password Vault</title>
+  <link rel="icon" href="dial.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600&family=Rokkitt:wght@700&display=swap">
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <main class="container auth-page">
-    <h1>Login</h1>
-    <form id="login-form" class="auth-form">
+<body class="auth">
+  <a class="brand" href="index.html">Password Vault</a>
+  <div class="auth-dial" aria-hidden="true"><img id="dial" src="dial.svg" alt="" width="200" height="200"></div>
+  <main>
+    <h1>Open your vault</h1>
+    <form id="login-form">
       <label for="email">Email</label>
-      <input type="email" id="email" name="email" required />
+      <input type="email" id="email" name="email" autocomplete="email" required>
       <label for="password">Password</label>
-      <input type="password" id="password" name="password" required />
-      <button type="submit" class="button">Login</button>
-      <p class="small-text">Need an account? <a href="register.html">Register</a></p>
-      <p id="message" class="message"></p>
+      <input type="password" id="password" name="password" autocomplete="current-password" required>
+      <p id="message" class="message" role="status"></p>
+      <button class="button">Log in</button>
     </form>
+    <p>Need an account? <a href="register.html">Create one</a></p>
   </main>
   <script src="app.js"></script>
 </body>
