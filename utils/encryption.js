@@ -1,39 +1,31 @@
-﻿const crypto = require("crypto");
+const crypto = require("crypto");
 
+// aes-256-gcm hides the password and also detects if the stored value was changed
 const algorithm = "aes-256-gcm";
-const key = crypto.createHash("sha256").update(process.env.ENCRYPTION_KEY || "").digest();
 
+// sha-256 turns the secret from .env into the exact 32 bytes that aes-256 needs
+const key = crypto.createHash("sha256").update(process.env.ENCRYPTION_KEY).digest();
+
+// saved as iv:tag:encrypted, all in hex
 function encryptPassword(password) {
-  if (!process.env.ENCRYPTION_KEY) {
-    throw new Error("ENCRYPTION_KEY must be set in .env");
-  }
-
+  // a new random iv each time, so saving the same password twice looks different
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv(algorithm, key, iv);
   const encrypted = Buffer.concat([cipher.update(password, "utf8"), cipher.final()]);
-  const tag = cipher.getAuthTag();
-
-  return `${iv.toString("hex")}:${tag.toString("hex")}:${encrypted.toString("hex")}`;
+  return [iv, cipher.getAuthTag(), encrypted].map((part) => part.toString("hex")).join(":");
 }
 
-function decryptPassword(encryptedPassword) {
-  if (!process.env.ENCRYPTION_KEY) {
-    throw new Error("ENCRYPTION_KEY must be set in .env");
+// returns null if the value can't be decrypted (wrong key or edited data),
+// so one bad entry doesn't stop the rest of the vault from loading
+function decryptPassword(stored) {
+  try {
+    const [iv, tag, encrypted] = stored.split(":").map((part) => Buffer.from(part, "hex"));
+    const decipher = crypto.createDecipheriv(algorithm, key, iv, { authTagLength: 16 });
+    decipher.setAuthTag(tag);
+    return decipher.update(encrypted, null, "utf8") + decipher.final("utf8");
+  } catch {
+    return null;
   }
-
-  const [ivHex, tagHex, encryptedHex] = encryptedPassword.split(":");
-  const iv = Buffer.from(ivHex, "hex");
-  const tag = Buffer.from(tagHex, "hex");
-  const encryptedText = Buffer.from(encryptedHex, "hex");
-
-  const decipher = crypto.createDecipheriv(algorithm, key, iv);
-  decipher.setAuthTag(tag);
-
-  const decrypted = Buffer.concat([decipher.update(encryptedText), decipher.final()]);
-  return decrypted.toString("utf8");
 }
 
-module.exports = {
-  encryptPassword,
-  decryptPassword,
-};
+module.exports = { encryptPassword, decryptPassword };

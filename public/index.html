@@ -1,21 +1,91 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Password Manager</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Password Vault</title>
+  <link rel="icon" href="dial.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600&family=Rokkitt:wght@700&display=swap">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="container">
-    <section class="hero">
-      <h1>Secure Password Vault</h1>
-      <p>Keep your passwords safe with encrypted storage, strong password generation, and user authentication.</p>
-      <div class="hero-actions">
-        <a href="register.html" class="button">Create Account</a>
-        <a href="login.html" class="button button-secondary">Login</a>
+
+  <!-- the safe: script moves the dial, bolts and door while this section is pinned -->
+  <section class="scene" id="scene" data-step="0">
+    <div class="stage">
+      <nav aria-label="Main">
+        <a class="brand" href="index.html">Password Vault</a>
+        <a href="login.html">Log in</a>
+      </nav>
+
+      <div class="words">
+        <div class="intro">
+          <h1>Lock your passwords away</h1>
+          <p>A vault that encrypts every login you save, and makes strong new ones for you.</p>
+          <div class="actions">
+            <a class="button" href="register.html">Create account</a>
+            <a href="login.html">I already have one</a>
+          </div>
+        </div>
+        <ol class="steps">
+          <li><h2>Dial in</h2><p>Your account password is checked against a bcrypt hash. The password itself is never stored.</p></li>
+          <li><h2>Bolts back</h2><p>You get a signed token that lasts 24 hours. Every request to the vault has to carry it.</p></li>
+          <li><h2>Door open</h2><p>Your entries are decrypted for you, and only you. Nobody else’s token opens them.</p></li>
+        </ol>
       </div>
+
+      <div class="safe" aria-hidden="true">
+        <div class="inside">
+          <p><b>Email</b><span>••••••••••••</span></p>
+          <p><b>Bank</b><span>••••••••••</span></p>
+          <p><b>Streaming</b><span>•••••••••••</span></p>
+        </div>
+        <div class="door">
+          <div class="bolts"><i></i><i></i><i></i></div>
+          <div class="front">
+            <img src="dial.svg" alt="" width="200" height="200">
+            <div class="handle"></div>
+          </div>
+          <div class="back"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <!-- real output from utils/encryption.js: each letter turns into the two hex digits below it -->
+    <section class="band cipher" id="cipher">
+      <h2>What the database sees</h2>
+      <p>Each password is scrambled with AES-256-GCM before it is saved. Here is one being encrypted, letter by letter.</p>
+      <div class="letters" id="letters" role="img" aria-label="The password sunny-Maple-42! turning into encrypted text"></div>
+      <dl>
+        <div><dt>Random start value, new for every save</dt><dd>e7d0a374cbf5e87b575dbb3d</dd></div>
+        <div><dt>Seal that shows if anything was changed</dt><dd>de0a14ced26209178065c1e2fb935973</dd></div>
+      </dl>
+    </section>
+
+    <section class="band maker">
+      <div>
+        <h2>Strong ones, made for you</h2>
+        <p>Pick a length and the vault builds a random password with capitals, lowercase, numbers and symbols in it.</p>
+      </div>
+      <div class="reels" id="reels" aria-hidden="true"></div>
+    </section>
+
+    <section class="band last">
+      <img class="spin" src="dial.svg" alt="" width="200" height="200">
+      <h2>Start your vault</h2>
+      <a class="button" href="register.html">Create account</a>
     </section>
   </main>
+
+  <footer>
+    <p>Password Vault</p>
+    <a href="https://github.com/jasonariasuni/Password-Manager">Code on GitHub</a>
+  </footer>
+
+  <script src="landing.js"></script>
 </body>
 </html>

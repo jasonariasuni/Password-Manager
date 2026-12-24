@@ -1,39 +1,28 @@
-﻿const db = require("../database/database");
+const db = require("../database/database");
 
-function addPassword(userId, siteName, siteUrl, login, passwordEncrypted, notes) {
-  return new Promise((resolve, reject) => {
-    const query = `INSERT INTO passwords (userId, siteName, siteUrl, login, passwordEncrypted, notes)
-      VALUES (?, ?, ?, ?, ?, ?)`;
-    db.run(query, [userId, siteName, siteUrl, login, passwordEncrypted, notes], function (err) {
-      if (err) return reject(err);
-      resolve({ id: this.lastID, userId, siteName, siteUrl, login, passwordEncrypted, notes });
-    });
-  });
+// every query filters by userId, so one user can never read or delete another user's entries
+
+function addPassword(userId, { siteName, siteUrl, login, passwordEncrypted, notes }) {
+  return db.run(
+    `INSERT INTO passwords (userId, siteName, siteUrl, login, passwordEncrypted, notes)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [userId, siteName, siteUrl, login, passwordEncrypted, notes]
+  );
 }
 
+// newest first. id breaks the tie when two entries were saved in the same second
 function getPasswordsByUser(userId) {
-  return new Promise((resolve, reject) => {
-    const query = `SELECT id, siteName, siteUrl, login, passwordEncrypted, notes, createdAt, updatedAt
-      FROM passwords WHERE userId = ? ORDER BY createdAt DESC`;
-    db.all(query, [userId], (err, rows) => {
-      if (err) return reject(err);
-      resolve(rows);
-    });
-  });
+  return db.all(
+    `SELECT id, siteName, siteUrl, login, passwordEncrypted, notes, createdAt, updatedAt
+     FROM passwords WHERE userId = ? ORDER BY createdAt DESC, id DESC`,
+    [userId]
+  );
 }
 
-function deletePassword(userId, passwordId) {
-  return new Promise((resolve, reject) => {
-    const query = "DELETE FROM passwords WHERE id = ? AND userId = ?";
-    db.run(query, [passwordId, userId], function (err) {
-      if (err) return reject(err);
-      resolve(this.changes);
-    });
-  });
+// returns how many rows were deleted: 0 means the entry isn't there or isn't theirs
+async function deletePassword(userId, id) {
+  const { changes } = await db.run("DELETE FROM passwords WHERE id = ? AND userId = ?", [id, userId]);
+  return changes;
 }
 
-module.exports = {
-  addPassword,
-  getPasswordsByUser,
-  deletePassword,
-};
+module.exports = { addPassword, getPasswordsByUser, deletePassword };

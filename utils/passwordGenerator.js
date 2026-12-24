@@ -1,31 +1,30 @@
-﻿const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const lower = "abcdefghijklmnopqrstuvwxyz";
-const numbers = "0123456789";
-const symbols = "!@#$%^&*()-_=+[]{}|;:,.<>?";
-const allChars = upper + lower + numbers + symbols;
+const { randomInt } = require("crypto");
 
-function generatePassword(length = 16) {
-  const size = Math.max(8, Number(length) || 16);
-  const passwordCharacters = [];
+const groups = [
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  "abcdefghijklmnopqrstuvwxyz",
+  "0123456789",
+  "!@#$%^&*()-_=+[]{}|;:,.<>?",
+];
+const allChars = groups.join("");
 
-  passwordCharacters.push(upper[Math.floor(Math.random() * upper.length)]);
-  passwordCharacters.push(lower[Math.floor(Math.random() * lower.length)]);
-  passwordCharacters.push(numbers[Math.floor(Math.random() * numbers.length)]);
-  passwordCharacters.push(symbols[Math.floor(Math.random() * symbols.length)]);
+// randomInt is cryptographically secure. math.random is not, so it should never make passwords
+const pick = (chars) => chars[randomInt(chars.length)];
 
-  for (let i = passwordCharacters.length; i < size; i += 1) {
-    const char = allChars[Math.floor(Math.random() * allChars.length)];
-    passwordCharacters.push(char);
+function generatePassword(length) {
+  // default to 16, and keep the size between 8 and 64
+  const size = Math.min(64, Math.max(8, parseInt(length, 10) || 16));
+
+  // start with one from each group so every type is included, then fill the rest
+  const result = groups.map(pick);
+  while (result.length < size) result.push(pick(allChars));
+
+  // shuffle (fisher-yates) so the first four aren't always in the same group order
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [result[i], result[j]] = [result[j], result[i]];
   }
-
-  for (let i = passwordCharacters.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [passwordCharacters[i], passwordCharacters[j]] = [passwordCharacters[j], passwordCharacters[i]];
-  }
-
-  return passwordCharacters.join("");
+  return result.join("");
 }
 
-module.exports = {
-  generatePassword,
-};
+module.exports = { generatePassword };

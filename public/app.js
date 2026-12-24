@@ -1,242 +1,210 @@
-﻿const apiBase = "/api";
+// logic for the login, register and dashboard pages
 
-function setToken(token) {
-  localStorage.setItem("vaultToken", token);
+const $ = (id) => document.getElementById(id);
+const message = $("message");
+
+function showMessage(text, type = "") {
+  message.textContent = text;
+  message.className = `message ${type}`;
 }
 
-function getToken() {
-  return localStorage.getItem("vaultToken");
-}
-
-function clearToken() {
-  localStorage.removeItem("vaultToken");
-}
-
-function showMessage(element, text, type = "error") {
-  if (!element) return;
-  element.textContent = text;
-  element.classList.remove("error", "success");
-  if (type) {
-    element.classList.add(type);
-  }
-}
-
-function redirectTo(path) {
-  window.location.href = path;
-}
-
-async function authRequest(path, body) {
-  const response = await fetch(`${apiBase}/auth/${path}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(body),
-  });
-  return response.json().then((data) => {
-    if (!response.ok) throw new Error(data.message || "Authentication failed");
-    return data;
-  });
-}
-
-async function secureRequest(path, options = {}) {
-  const token = getToken();
-  const headers = options.headers || {};
-  headers["Content-Type"] = "application/json";
+// every api call goes through here: adds the token, and turns error answers into thrown errors
+async function api(path, method = "GET", body) {
+  const token = localStorage.getItem("vaultToken");
+  const headers = { "Content-Type": "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(`${apiBase}${path}`, { ...options, headers });
+
+  const response = await fetch(`/api${path}`, { method, headers, body: body && JSON.stringify(body) });
   const data = await response.json();
+
+  // a 401 while holding a token means it expired, so go back to login
+  if (response.status === 401 && token) logOut();
   if (!response.ok) throw new Error(data.message || "Request failed");
   return data;
 }
 
-function initLoginPage() {
-  const form = document.getElementById("login-form");
-  const message = document.getElementById("message");
-
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    showMessage(message, "", "");
-
-    const email = form.email.value.trim();
-    const password = form.password.value;
-
-    try {
-      const data = await authRequest("login", { email, password });
-      setToken(data.token);
-      redirectTo("dashboard.html");
-    } catch (error) {
-      showMessage(message, error.message, "error");
-    }
-  });
+function logOut() {
+  localStorage.removeItem("vaultToken");
+  location.href = "login.html";
 }
 
-function initRegisterPage() {
-  const form = document.getElementById("register-form");
-  const message = document.getElementById("message");
-
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    showMessage(message, "", "");
-
-    const name = form.name.value.trim();
-    const email = form.email.value.trim();
-    const password = form.password.value;
-
-    try {
-      if (password.length < 8) {
-        throw new Error("Password must be at least 8 characters");
-      }
-      const data = await authRequest("register", { name, email, password });
-      setToken(data.token);
-      redirectTo("dashboard.html");
-    } catch (error) {
-      showMessage(message, error.message, "error");
-    }
-  });
-}
-
-async function getPasswords() {
-  const data = await secureRequest("/passwords", { method: "GET" });
-  return data.passwords || [];
-}
-
-function createPasswordRow(entry) {
-  const row = document.createElement("tr");
-
-  const siteCell = document.createElement("td");
-  siteCell.innerHTML = `<strong>${entry.siteName}</strong><br /><a href="${entry.siteUrl || "#"}" target="_blank" rel="noopener noreferrer">${entry.siteUrl || "—"}</a>`;
-
-  const loginCell = document.createElement("td");
-  loginCell.textContent = entry.login || "—";
-
-  const passwordCell = document.createElement("td");
-  passwordCell.textContent = entry.password;
-
-  const notesCell = document.createElement("td");
-  notesCell.textContent = entry.notes || "—";
-
-  const actionsCell = document.createElement("td");
-  actionsCell.className = "action-cell";
-
-  const copyButton = document.createElement("button");
-  copyButton.type = "button";
-  copyButton.textContent = "Copy";
-  copyButton.className = "button button-secondary";
-  copyButton.dataset.password = entry.password;
-  copyButton.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(entry.password);
-      alert("Password copied to clipboard");
-    } catch (err) {
-      console.error(err);
-      alert("Copy failed");
-    }
-  });
-
-  const deleteButton = document.createElement("button");
-  deleteButton.type = "button";
-  deleteButton.textContent = "Delete";
-  deleteButton.className = "button button-secondary";
-  deleteButton.addEventListener("click", async () => {
-    if (!confirm(`Delete password for ${entry.siteName}?`)) return;
-    try {
-      await secureRequest(`/passwords/${entry.id}`, { method: "DELETE" });
-      loadPasswords();
-    } catch (error) {
-      alert(error.message);
-    }
-  });
-
-  actionsCell.append(copyButton, deleteButton);
-  row.append(siteCell, loginCell, passwordCell, notesCell, actionsCell);
-  return row;
-}
-
-async function loadPasswords() {
-  const body = document.getElementById("passwords-body");
-  const message = document.getElementById("message");
-
-  if (!body) return;
-  body.innerHTML = "";
-  showMessage(message, "Loading passwords...", "success");
-  try {
-    const entries = await getPasswords();
-    if (entries.length === 0) {
-      const emptyRow = document.createElement("tr");
-      emptyRow.innerHTML = `<td colspan="5" class="empty-row">No passwords saved yet.</td>`;
-      body.appendChild(emptyRow);
-      showMessage(message, "Ready", "success");
-      return;
-    }
-    entries.forEach((entry) => body.appendChild(createPasswordRow(entry)));
-    showMessage(message, "Ready", "success");
-  } catch (error) {
-    showMessage(message, error.message, "error");
+// reads a form into { fieldName: value }. passwords are left untrimmed, since spaces can be part of them
+function readForm(form) {
+  const values = Object.fromEntries(new FormData(form));
+  for (const name in values) {
+    if (name !== "password") values[name] = values[name].trim();
   }
+  return values;
 }
 
-async function initDashboardPage() {
-  const token = getToken();
-  if (!token) {
-    redirectTo("login.html");
-    return;
+// login and register work the same way, only the api path is different
+function initAuthPage(form, path) {
+  localStorage.removeItem("vaultToken");
+
+  // the big dial turns a little with every key press
+  let angle = 0;
+  form.addEventListener("input", () => {
+    angle += 25;
+    $("dial").style.rotate = `${angle}deg`;
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    showMessage("");
+    try {
+      const { token } = await api(`/auth/${path}`, "POST", readForm(form));
+      localStorage.setItem("vaultToken", token);
+      location.href = "dashboard.html";
+    } catch (error) {
+      showMessage(error.message, "error");
+    }
+  });
+}
+
+// small helper to build elements. textContent (never innerHTML) means saved text can't run as code
+function make(tag, className, text = "") {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+function makeButton(text, onClick) {
+  const button = make("button", "plain", text);
+  button.type = "button";
+  button.addEventListener("click", () => onClick(button));
+  return button;
+}
+
+function askToDelete(siteName) {
+  const dialog = $("confirm");
+  $("confirm-text").textContent = `Delete the password for ${siteName}?`;
+  dialog.returnValue = "cancel";
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "delete"), { once: true });
+  });
+}
+
+function makeEntry(entry, onDeleted) {
+  const item = make("li", "entry");
+  const info = make("div", "info");
+  info.append(make("h3", "", entry.siteName));
+
+  // only real web links become clickable, so a "javascript:" link can't be opened
+  if (/^https?:\/\//i.test(entry.siteUrl)) {
+    const link = make("a", "", entry.siteUrl.replace(/^https?:\/\//i, ""));
+    link.href = entry.siteUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    info.append(link);
+  }
+  if (entry.login) info.append(make("p", "", entry.login));
+  if (entry.notes) info.append(make("p", "hint", entry.notes));
+
+  const secret = make("p", "code");
+  const buttons = make("div", "buttons");
+
+  if (entry.password === null) {
+    // the server sends null when ENCRYPTION_KEY doesn't match the one it was saved with
+    secret.textContent = "Can't decrypt this one";
+  } else {
+    // hidden until asked for. the dots are always 12, so they don't give away the length
+    const hidden = "•".repeat(12);
+    secret.textContent = hidden;
+    buttons.append(
+      makeButton("Show", (button) => {
+        const showing = secret.textContent === hidden;
+        secret.textContent = showing ? entry.password : hidden;
+        button.textContent = showing ? "Hide" : "Show";
+      }),
+      makeButton("Copy", async (button) => {
+        try {
+          await navigator.clipboard.writeText(entry.password);
+          button.textContent = "Copied";
+        } catch {
+          button.textContent = "Can't copy";
+        }
+        setTimeout(() => { button.textContent = "Copy"; }, 1500);
+      })
+    );
   }
 
-  const form = document.getElementById("password-form");
-  const message = document.getElementById("message");
-  const logoutButton = document.getElementById("logout-button");
-  const generateButton = document.getElementById("generate-password");
-  const passwordInput = document.getElementById("password");
-
-  logoutButton.addEventListener("click", () => {
-    clearToken();
-    redirectTo("login.html");
-  });
-
-  generateButton.addEventListener("click", async () => {
+  buttons.append(makeButton("Delete", async () => {
+    if (!(await askToDelete(entry.siteName))) return;
     try {
-      const data = await secureRequest("/passwords/generate?length=16", { method: "GET" });
-      passwordInput.value = data.password;
+      await api(`/passwords/${entry.id}`, "DELETE");
+      onDeleted();
     } catch (error) {
-      showMessage(message, error.message, "error");
+      showMessage(error.message, "error");
+    }
+  }));
+
+  item.append(make("span", "initial", entry.siteName[0].toUpperCase()), info, secret, buttons);
+  return item;
+}
+
+function initDashboard(form) {
+  if (!localStorage.getItem("vaultToken")) return logOut();
+
+  let entries = [];
+
+  // draws the list again from memory, so searching doesn't need the server
+  function render() {
+    const search = $("search").value.trim().toLowerCase();
+    const matches = entries.filter((entry) =>
+      `${entry.siteName} ${entry.siteUrl} ${entry.login}`.toLowerCase().includes(search)
+    );
+    $("entries").replaceChildren(...matches.map((entry, i) => {
+      const item = makeEntry(entry, load);
+      item.style.setProperty("--i", Math.min(i, 10)); // staggers the entrance animation
+      return item;
+    }));
+    if (!matches.length) {
+      const text = entries.length ? "Nothing matches that search." : "Your vault is empty. Add your first password.";
+      $("entries").append(make("li", "empty", text));
+    }
+  }
+
+  async function load() {
+    try {
+      entries = (await api("/passwords")).passwords;
+      render();
+    } catch (error) {
+      showMessage(error.message, "error");
+    }
+  }
+
+  $("logout-button").addEventListener("click", logOut);
+  $("search").addEventListener("input", render);
+  $("length").addEventListener("input", () => { $("length-value").textContent = $("length").value; });
+
+  $("generate-password").addEventListener("click", async () => {
+    try {
+      form.password.value = (await api(`/passwords/generate?length=${$("length").value}`)).password;
+    } catch (error) {
+      showMessage(error.message, "error");
     }
   });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    showMessage(message, "", "");
-
-    const siteName = form.siteName.value.trim();
-    const siteUrl = form.siteUrl.value.trim();
-    const login = form.login.value.trim();
-    const password = form.password.value;
-    const notes = form.notes.value.trim();
-
     try {
-      await secureRequest("/passwords", {
-        method: "POST",
-        body: JSON.stringify({ siteName, siteUrl, login, password, notes }),
-      });
+      await api("/passwords", "POST", readForm(form));
       form.reset();
-      loadPasswords();
-      showMessage(message, "Password saved successfully", "success");
+      $("length-value").textContent = $("length").value;
+      $("search").value = "";
+      await load();
+      showMessage("Password saved", "success");
     } catch (error) {
-      showMessage(message, error.message, "error");
+      showMessage(error.message, "error");
     }
   });
 
-  loadPasswords();
+  load();
 }
 
-function initialize() {
-  if (document.getElementById("login-form")) {
-    initLoginPage();
-  } else if (document.getElementById("register-form")) {
-    initRegisterPage();
-  } else if (document.getElementById("password-form")) {
-    initDashboardPage();
-  }
-}
-
-document.addEventListener("DOMContentLoaded", initialize);
+// each page has one of these forms, which tells us where we are
+if ($("login-form")) initAuthPage($("login-form"), "login");
+else if ($("register-form")) initAuthPage($("register-form"), "register");
+else initDashboard($("password-form"));
